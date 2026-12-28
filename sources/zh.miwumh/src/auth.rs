@@ -21,6 +21,7 @@ use aidoku::{
 use crate::net::{base_url, request_with_cookie};
 
 const COOKIE_KEY: &str = "auth_cookie";
+const CF_COOKIE_KEY: &str = "cf_clearance_cookie";
 const LOGGED_IN_AT_KEY: &str = "auth_logged_in_at";
 
 /// A `login` notification received within this many seconds of a capture is
@@ -28,23 +29,49 @@ const LOGGED_IN_AT_KEY: &str = "auth_logged_in_at";
 const LOGIN_WINDOW: i64 = 60;
 
 pub fn is_logged_in() -> bool {
-	cookie_header().is_some()
+	defaults_get::<String>(COOKIE_KEY)
+		.is_some_and(|header| header.contains("wordpress_logged_in_"))
 }
 
+/// Login cookies plus any Cloudflare clearance captured in the login web
+/// view, so plain source requests can pass the site's Cloudflare check.
 pub fn cookie_header() -> Option<String> {
-	defaults_get::<String>(COOKIE_KEY).filter(|header| !header.is_empty())
+	let login = defaults_get::<String>(COOKIE_KEY).filter(|header| !header.is_empty());
+	let clearance =
+		defaults_get::<String>(CF_COOKIE_KEY).filter(|header| !header.is_empty());
+	match (login, clearance) {
+		(Some(login), Some(clearance)) if !login.contains("cf_clearance=") => {
+			Some(format!("{login}; {clearance}"))
+		}
+		(Some(login), _) => Some(login),
+		(None, clearance) => clearance,
+	}
 }
 
 /// Called by `handle_web_login` on every cookie change of the login page.
 /// Returns whether the source is now logged in, which the app uses to decide
 /// when to close the login page.
 pub fn capture_web_login(cookies: &HashMap<String, String>) -> bool {
+	// The site is behind Cloudflare: the login page first shows the
+	// verification, and only then the site itself. Capture the clearance
+	// cookie as soon as it appears so browsing works even before login.
+	if let Some(clearance) = cookies
+		.get("cf_clearance")
+		.filter(|value| !value.is_empty())
+	{
+		defaults_set(
+			CF_COOKIE_KEY,
+			DefaultValue::String(format!("cf_clearance={clearance}")),
+		);
+	}
 	let Some(header) = login_cookie_header(cookies) else {
 		return false;
 	};
-	if !verify(&header) {
-		return false;
-	}
+	// A wordpress_logged_in cookie is only set after a successful login.
+	// Verification is best-effort: if the check request itself is blocked
+	// by Cloudflare, still accept the login instead of trapping the user
+	// in the login page.
+	let _ = verify(&header);
 	defaults_set(COOKIE_KEY, DefaultValue::String(header));
 	defaults_set(
 		LOGGED_IN_AT_KEY,
@@ -70,7 +97,9 @@ fn login_cookie_header(cookies: &HashMap<String, String>) -> Option<String> {
 	let mut pairs: Vec<String> = cookies
 		.iter()
 		.filter(|(name, value)| {
-			(name.starts_with("wordpress_logged_in_") || name.starts_with("wordpress_sec_"))
+			(name.starts_with("wordpress_logged_in_")
+				|| name.starts_with("wordpress_sec_")
+				|| name.as_str() == "cf_clearance")
 				&& !value.is_empty()
 		})
 		.map(|(name, value)| format!("{name}={value}"))

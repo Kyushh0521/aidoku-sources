@@ -2,7 +2,7 @@
 	{
 		"type": "group",
 		"title": "自定义网址",
-		"footer": "留空使用默认域名 https://www.wnacg.com。当前域名打不开时，把下面任意备用站填到上方输入框即可切换（可只填域名，会自动补 https://；清空输入框恢复默认）。登录页固定走 www.wnacg.com，切换域名不影响已保存的登录状态。\n备用站：\nhttps://www.wnacg.com\nhttps://www.wnacg.ru\nhttps://www.wn001.cfd\nhttps://www.wn002.cfd\nhttps://www.wnacg.site\nhttps://www.wnacg.buzz",
+		"footer": "留空使用默认域名 https://www.wnacg.com。当前域名打不开时，把下面任意备用站填到上方输入框即可切换（可只填域名，会自动补 https://；清空输入框恢复默认）。\n备用站：\nhttps://www.wnacg.com\nhttps://www.wnacg.ru\nhttps://www.wn001.cfd\nhttps://www.wn002.cfd\nhttps://www.wnacg.site\nhttps://www.wnacg.buzz",
 		"items": [
 			{
 				"type": "text",
@@ -12,25 +12,10 @@
 				"autocapitalizationType": 0,
 				"autocorrectionDisabled": true,
 				"keyboardType": 3,
-				"refreshes": ["content", "listings"]
-			}
-		]
-	},
-	{
-		"type": "group",
-		"title": "账号",
-		"footer": "登录后可以看韩漫。按「登录」后要先完成拼图验证，登录成功后登录页会自动关闭，下方「账号信息」出现名称就是成功了。\n登录状态会保存在此设备，不保存密码。按「登出」即完全清除。\n韩漫又打不开时，请登出再登录一次。",
-		"items": [
-			{
-				"type": "login",
-				"key": "login",
-				"title": "登录",
-				"method": "web",
-				"url": "https://www.wnacg.com/users-login.html",
-				"logoutTitle": "登出",
-				"clearCookiesOnLogOut": true,
-				"notification": "login",
-				"refreshes": ["settings", "listings", "content"]
+				"refreshes": [
+					"content",
+					"listings"
+				]
 			}
 		]
 	}

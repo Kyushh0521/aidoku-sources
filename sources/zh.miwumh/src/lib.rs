@@ -5,11 +5,10 @@ mod html;
 mod net;
 
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, DynamicSettings, FilterValue, GroupSetting, HashMap,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, HashMap,
 	ImageRequestProvider, Listing, ListingProvider, Manga, MangaPageResult, NotificationHandler,
-	LoginMethod, LoginSetting, Page, PageContext, Result, Setting, Source, TextSetting,
-	WebLoginHandler,
-	alloc::{String, Vec, vec},
+	Page, PageContext, Result, Source, WebLoginHandler,
+	alloc::{String, Vec},
 	imports::net::Request,
 	prelude::*,
 };
@@ -121,72 +120,6 @@ impl NotificationHandler for Miwumh {
 }
 
 
-impl DynamicSettings for Miwumh {
-	/// Aidoku 一旦有动态设置就只显示动态返回的列表，静态 settings.json
-	/// 不再显示，所以这里必须把登录、自定义网址一并返回，再加上单独的
-	/// 「账号信息」已登录提示。改设置项时要和 res/settings.json 保持一致。
-	/// 只读 defaults，不发请求。
-	fn get_dynamic_settings(&self) -> Result<Vec<Setting>> {
-		let account_footer = if auth::is_logged_in() {
-			"已登录，可以阅读章节。"
-		} else {
-			"尚未登录，章节需要登录后阅读。"
-		};
-		Ok(vec![
-			GroupSetting {
-				key: "account".into(),
-				title: "账号".into(),
-				footer: Some(
-					"本站章节需要登录后阅读（免费注册即可）。按「登录」打开网站首页，点右上角「登录」完成登录；成功后登录页会自动关闭，下方「账号信息」显示已登录。\n登录状态保存在此设备，不保存密码。按「登出」即清除。"
-						.into(),
-				),
-				items: vec![LoginSetting {
-					key: "login".into(),
-					title: "登录".into(),
-					method: LoginMethod::Web,
-					url: Some("https://miwumh.com/".into()),
-					logout_title: Some("登出".into()),
-					clear_cookies_on_log_out: true,
-					notification: Some("login".into()),
-					refreshes: Some(vec!["settings".into(), "listings".into(), "content".into()]),
-					..Default::default()
-				}
-				.into()],
-				..Default::default()
-			}
-			.into(),
-			GroupSetting {
-				key: "accountInfo".into(),
-				title: "账号信息".into(),
-				items: Vec::new(),
-				footer: Some(account_footer.into()),
-				..Default::default()
-			}
-			.into(),
-			GroupSetting {
-				key: "network".into(),
-				title: "网络".into(),
-				footer: Some(
-					"域名被封时可填镜像网址，例如 miwumh.com 或 https://example.com/，会自动补 https:// 并去掉末尾斜杠。留空使用默认 https://miwumh.com。注意：上方「登录」打开的仍是默认域名，换镜像后如章节仍提示登录，请确认镜像与默认域名账号互通。"
-						.into(),
-				),
-				items: vec![TextSetting {
-					key: "customUrl".into(),
-					title: "自定义网址".into(),
-					placeholder: Some("https://miwumh.com".into()),
-					autocapitalization_type: Some(0),
-					autocorrection_disabled: Some(true),
-					keyboard_type: Some(3),
-					refreshes: Some(vec!["content".into(), "listings".into()]),
-					..Default::default()
-				}
-				.into()],
-				..Default::default()
-			}
-			.into(),
-		])
-	}
-}
 
 register_source!(
 	Miwumh,
@@ -194,6 +127,5 @@ register_source!(
 	ImageRequestProvider,
 	DeepLinkHandler,
 	WebLoginHandler,
-	NotificationHandler,
-	DynamicSettings
+	NotificationHandler
 );
