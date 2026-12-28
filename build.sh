@@ -8,6 +8,7 @@ export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 export CARGO_BUILD_JOBS=2
 cd "$(dirname "$0")"
 for s in sources/*/; do
+  [ -f "$s/Cargo.toml" ] || continue
   echo "=== package $s"
   aidoku package "$s"
 done

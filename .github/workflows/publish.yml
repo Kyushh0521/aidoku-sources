@@ -35,9 +35,9 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin
             sources/*/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('sources/*/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-v2-${{ hashFiles('sources/*/Cargo.toml') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-cargo-v2-
 
       - name: Install aidoku-cli
         run: |
