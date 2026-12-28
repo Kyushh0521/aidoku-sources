@@ -23,7 +23,6 @@ https://aidoku.winstonlab.dpdns.org/index.min.json
 | 哔咔漫画 | `zh.picacomic` | API 型源，需 App 内登录；修复了上游时间戳 bug（该 bug 会导致「无法访问，需检查登录状态」） |
 | 禁漫天堂 | `zh.jmcomic` | 动态 API 域名自动刷新 |
 | 漫小肆 | `zh.freexcomic` | 多镜像域名，默认 jjmhw14.com |
-| 迷雾漫画 | `zh.miwumh` | 从零编写，登录后阅读；可切换域名/自定义网址，设置页可手动过 Cloudflare 验证（参考 0BlueYan0/aidoku-new-zh-sources 的做法；站方可能封锁第三方工具账号，请自行评估） |
 | 绅士漫画 | `zh.wnacg` | wnacg.com / wnacg.ru 双域名 |
 
 ## 自定义网址
@@ -55,6 +54,6 @@ CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_BUILD_JOBS=2 ./build.sh
 
 ## 出处与许可证
 
-哔咔、禁漫天堂、漫小肆、绅士漫画四个源改编自 [Aidoku-Community/sources](https://github.com/Aidoku-Community/sources)，迷雾漫画为原创编写。整体以 MIT / Apache-2.0 双许可证发布，见 `LICENSE-MIT` / `LICENSE-APACHE`，各源目录内有出处说明。
+哔咔、禁漫天堂、漫小肆、绅士漫画四个源改编自 [Aidoku-Community/sources](https://github.com/Aidoku-Community/sources)。整体以 MIT / Apache-2.0 双许可证发布，见 `LICENSE-MIT` / `LICENSE-APACHE`，各源目录内有出处说明。
 
 本仓库仅包含源代码，不包含任何漫画内容。源仅用于访问用户有权访问的内容，请遵守目标站点的服务条款。
