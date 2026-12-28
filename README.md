@@ -1,8 +1,16 @@
 # Aidoku Sources
 
-个人自建的 [Aidoku](https://aidoku.app) 漫画源列表，在 Altare 服务器上构建，发布于 Cloudflare Pages。
+个人自建的 [Aidoku](https://aidoku.app) 漫画源列表，由 GitHub Actions 自动构建并发布到 GitHub Pages，同时镜像一份到 Cloudflare。
 
-源列表地址（Aidoku → Settings → Source Lists 添加）：
+源列表地址（Aidoku → Settings → Source Lists 添加，任选其一）：
+
+GitHub 版（push 代码后自动构建发布）：
+
+```
+https://kyushh0521.github.io/aidoku-sources/index.min.json
+```
+
+Cloudflare 版：
 
 ```
 https://aidoku.winstonlab.dpdns.org/index.min.json
@@ -28,7 +36,9 @@ https://aidoku.winstonlab.dpdns.org/index.min.json
 
 ## 构建
 
-需要 Rust nightly + `wasm32-unknown-unknown` target + [aidoku-cli](https://github.com/Aidoku/aidoku-rs)：
+推送到 `main` 后，GitHub Actions 会自动构建全部源、校验 `.aix` 包并发布到 GitHub Pages，无需手动打包上传。
+
+本地构建需要 Rust nightly + `wasm32-unknown-unknown` target + [aidoku-cli](https://github.com/Aidoku/aidoku-rs)：
 
 ```bash
 ./build.sh
