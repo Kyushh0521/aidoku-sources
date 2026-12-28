@@ -1,9 +1,10 @@
 #![no_std]
 
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, DynamicListings,
+	Chapter, DeepLinkHandler, DeepLinkResult, DynamicListings, DynamicSettings, GroupSetting,
 	HashMap, ImageRequestProvider, Listing, ListingProvider, Manga, MangaPageResult,
-	NotificationHandler, Page, Result, Source, WebLoginHandler,
+	LoginMethod, LoginSetting, NotificationHandler, Page, Result, Setting, Source, TextSetting,
+	WebLoginHandler,
 	alloc::{String, Vec, vec},
 	imports::net::Request,
 	prelude::*,
@@ -203,6 +204,76 @@ impl NotificationHandler for Wnacg {
 }
 
 
+impl DynamicSettings for Wnacg {
+	/// Aidoku 一旦有动态设置就只显示动态返回的列表，静态 settings.json
+	/// 不再显示，所以这里必须把自定义网址、登录一并返回，再加上单独的
+	/// 「账号信息」已登录提示。改设置项时要和 res/settings.json 保持一致。
+	/// 只读 defaults，不发请求。
+	fn get_dynamic_settings(&self) -> Result<Vec<Setting>> {
+		let account_footer = if auth::is_logged_in() {
+			match auth::account() {
+				Some(name) => format!("已登录：{name}"),
+				None => String::from("已登录"),
+			}
+		} else {
+			String::from("尚未登录，登录后可以看韩漫。")
+		};
+		Ok(vec![
+			GroupSetting {
+				key: "customUrlGroup".into(),
+				title: "自定义网址".into(),
+				footer: Some(
+					"留空使用默认域名 https://www.wnacg.com。当前域名打不开时，把下面任意备用站填到上方输入框即可切换（可只填域名，会自动补 https://；清空输入框恢复默认）。登录页固定走 www.wnacg.com，切换域名不影响已保存的登录状态。\n备用站：\nhttps://www.wnacg.com\nhttps://www.wnacg.ru\nhttps://www.wn001.cfd\nhttps://www.wn002.cfd\nhttps://www.wnacg.site\nhttps://www.wnacg.buzz"
+						.into(),
+				),
+				items: vec![TextSetting {
+					key: "customUrl".into(),
+					title: "自定义网址".into(),
+					placeholder: Some("https://www.wnacg.com".into()),
+					autocapitalization_type: Some(0),
+					autocorrection_disabled: Some(true),
+					keyboard_type: Some(3),
+					refreshes: Some(vec!["content".into(), "listings".into()]),
+					..Default::default()
+				}
+				.into()],
+				..Default::default()
+			}
+			.into(),
+			GroupSetting {
+				key: "account".into(),
+				title: "账号".into(),
+				footer: Some(
+					"登录后可以看韩漫。按「登录」后要先完成拼图验证，登录成功后登录页会自动关闭，下方「账号信息」出现名称就是成功了。\n登录状态会保存在此设备，不保存密码。按「登出」即完全清除。\n韩漫又打不开时，请登出再登录一次。"
+						.into(),
+				),
+				items: vec![LoginSetting {
+					key: "login".into(),
+					title: "登录".into(),
+					method: LoginMethod::Web,
+					url: Some("https://www.wnacg.com/users-login.html".into()),
+					logout_title: Some("登出".into()),
+					clear_cookies_on_log_out: true,
+					notification: Some("login".into()),
+					refreshes: Some(vec!["settings".into(), "listings".into(), "content".into()]),
+					..Default::default()
+				}
+				.into()],
+				..Default::default()
+			}
+			.into(),
+			GroupSetting {
+				key: "accountInfo".into(),
+				title: "账号信息".into(),
+				items: Vec::new(),
+				footer: Some(account_footer.into()),
+				..Default::default()
+			}
+			.into(),
+		])
+	}
+}
+
 register_source!(
 	Wnacg,
 	Home,
@@ -211,5 +282,6 @@ register_source!(
 	ImageRequestProvider,
 	DeepLinkHandler,
 	WebLoginHandler,
-	NotificationHandler
+	NotificationHandler,
+	DynamicSettings
 );
