@@ -23,7 +23,7 @@ https://aidoku.winstonlab.dpdns.org/index.min.json
 | 哔咔漫画 | `zh.picacomic` | API 型源，需 App 内登录；修复了上游时间戳 bug（该 bug 会导致「无法访问，需检查登录状态」） |
 | 禁漫天堂 | `zh.jmcomic` | 动态 API 域名自动刷新 |
 | 漫小肆 | `zh.freexcomic` | 多镜像域名，默认 jjmhw14.com |
-| 迷雾漫画 | `zh.miwumh` | 从零编写，章节阅读需登录（免费注册） |
+| 迷雾漫画 | `zh.miwumh` | 从零编写，登录后阅读；可切换域名/自定义网址，设置页可手动过 Cloudflare 验证（参考 0BlueYan0/aidoku-new-zh-sources 的做法；站方可能封锁第三方工具账号，请自行评估） |
 | 绅士漫画 | `zh.wnacg` | wnacg.com / wnacg.ru 双域名 |
 
 ## 自定义网址
