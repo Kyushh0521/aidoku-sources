@@ -309,6 +309,98 @@ pub fn gen_login_url() -> String {
 	format!("{}/{}", api_url(), "auth/sign-in")
 }
 
+
+// 宿主的 std.current_date 返回带小数的 f64 秒，aidoku 封装的
+// current_date() 把它截断成整数秒，测延迟不够用，这里直接声明导入。
+#[link(wasm_import_module = "std")]
+unsafe extern "C" {
+	#[link_name = "current_date"]
+	fn current_date_f64() -> f64;
+}
+
+fn now_secs() -> f64 {
+	unsafe { current_date_f64() }
+}
+
+/// 「自动」分流的测速缓存：上次选中的分流与测速时间（秒，存字符串）。
+const AUTO_CHANNEL_CACHE_KEY: &str = "autoChannel";
+const AUTO_CHANNEL_CHECKED_KEY: &str = "autoChannelCheckedAt";
+/// 自动测速的缓存时长：12 小时内直接用上次最快的分流，不重复测速。
+const AUTO_CHANNEL_TTL_SECS: f64 = 12.0 * 60.0 * 60.0;
+
+fn cached_auto_channel() -> Option<String> {
+	defaults_get::<String>(AUTO_CHANNEL_CACHE_KEY)
+		.filter(|channel| matches!(channel.as_str(), "1" | "2" | "3" | "4" | "5" | "6"))
+}
+
+fn auto_channel_cache_fresh() -> bool {
+	defaults_get::<String>(AUTO_CHANNEL_CHECKED_KEY)
+		.and_then(|checked| checked.parse::<f64>().ok())
+		.is_some_and(|checked| {
+			let now = now_secs();
+			now >= checked && now - checked < AUTO_CHANNEL_TTL_SECS
+		})
+}
+
+/// 决定本次请求实际使用的分流。手动选了分流就用选的；选「自动」时
+/// 用缓存里上次测速最快的，缓存过期（12 小时）才重新测速。
+/// 登录请求不测速（测速接口需要 token），先用缓存或分流3 登录，
+/// 登录后的第一个请求再测速。
+fn resolve_channel(token: &Option<String>, is_sign_in: bool) -> String {
+	let setting = crate::settings::get_app_channel();
+	if setting != "auto" {
+		return setting;
+	}
+	if is_sign_in || token.is_none() {
+		return cached_auto_channel().unwrap_or_else(|| "3".into());
+	}
+	if auto_channel_cache_fresh() {
+		if let Some(channel) = cached_auto_channel() {
+			return channel;
+		}
+	}
+	probe_fastest_channel(token)
+}
+
+/// 依次用分流1–6 请求分类接口计时，选响应最快的一条并缓存。
+/// 全部失败时回退到上次缓存（没有则分流3），10 分钟后再重试测速，
+/// 避免每次请求都先测一轮。
+fn probe_fastest_channel(token: &Option<String>) -> String {
+	let mut best: Option<(f64, String)> = None;
+	for channel in ["1", "2", "3", "4", "5", "6"] {
+		let url = format!("{}/categories", api_url());
+		let Ok(request) = build_request(url, HttpMethod::Get, None, token, channel) else {
+			continue;
+		};
+		let start = now_secs();
+		let Ok(response) = request.send() else {
+			continue;
+		};
+		let elapsed = now_secs() - start;
+		if response.status_code() == 200
+			&& best.as_ref().is_none_or(|(fastest, _)| elapsed < *fastest)
+		{
+			best = Some((elapsed, channel.into()));
+		}
+	}
+	let (chosen, checked_at) = match best {
+		Some((_, channel)) => (channel, now_secs()),
+		None => (
+			cached_auto_channel().unwrap_or_else(|| "3".into()),
+			now_secs() - AUTO_CHANNEL_TTL_SECS + 600.0,
+		),
+	};
+	defaults_set(
+		AUTO_CHANNEL_CACHE_KEY,
+		DefaultValue::String(chosen.clone()),
+	);
+	defaults_set(
+		AUTO_CHANNEL_CHECKED_KEY,
+		DefaultValue::String(checked_at.to_string()),
+	);
+	chosen
+}
+
 pub fn create_request(url: String, method: HttpMethod, body: Option<String>) -> Result<Request> {
 	let mut token: Option<String> = defaults_get("token");
 
@@ -318,10 +410,21 @@ pub fn create_request(url: String, method: HttpMethod, body: Option<String>) -> 
 		token = Some(login()?);
 	}
 
+	let channel = resolve_channel(&token, url.contains("sign-in"));
+	build_request(url, method, body, &token, &channel)
+}
+
+fn build_request(
+	url: String,
+	method: HttpMethod,
+	body: Option<String>,
+	token: &Option<String>,
+	channel: &str,
+) -> Result<Request> {
 	let mut request = Request::new(url.clone(), method)?;
 	request = request.header("api-key", API_KEY);
 	request = request.header("app-build-version", "45");
-	request = request.header("app-channel", &crate::settings::get_app_channel());
+	request = request.header("app-channel", channel);
 	request = request.header("app-platform", "android");
 	request = request.header("app-uuid", "defaultUuid");
 	request = request.header("app-version", "2.2.1.3.3.4");
@@ -345,7 +448,7 @@ pub fn create_request(url: String, method: HttpMethod, body: Option<String>) -> 
 	request = request.header("signature", &signature);
 
 	request = request.header("Accept", "application/vnd.picacomic.com.v1+json");
-	if let Some(ref token) = token {
+	if let Some(token) = token {
 		request = request.header("Authorization", token);
 	}
 	request = request.header("Content-Type", "application/json; charset=UTF-8");

@@ -6,7 +6,7 @@ use aidoku::{
 };
 
 pub fn get_app_channel() -> String {
-	defaults_get::<String>("appChannel").unwrap_or("3".into())
+	defaults_get::<String>("appChannel").unwrap_or("auto".into())
 }
 
 pub fn get_image_quality() -> String {
