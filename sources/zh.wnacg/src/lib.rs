@@ -1,9 +1,9 @@
 #![no_std]
 
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, DynamicListings, DynamicSettings, GroupSetting,
+	Chapter, DeepLinkHandler, DeepLinkResult, DynamicListings,
 	HashMap, ImageRequestProvider, Listing, ListingProvider, Manga, MangaPageResult,
-	NotificationHandler, Page, Result, Setting, Source, WebLoginHandler,
+	NotificationHandler, Page, Result, Source, WebLoginHandler,
 	alloc::{String, Vec, vec},
 	imports::net::Request,
 	prelude::*,
@@ -202,31 +202,6 @@ impl NotificationHandler for Wnacg {
 	}
 }
 
-impl DynamicSettings for Wnacg {
-	/// Only reads defaults, never sends requests. Never return an empty list:
-	/// that would disable every button on the settings page.
-	fn get_dynamic_settings(&self) -> Result<Vec<Setting>> {
-		let footer = if auth::is_logged_in() {
-			match auth::account() {
-				Some(name) => format!("已登录：{name}"),
-				None => String::from("已登录"),
-			}
-		} else {
-			String::from("尚未登录，登录后可以看韩漫。")
-		};
-
-		Ok(vec![
-			GroupSetting {
-				key: "accountInfo".into(),
-				title: "账号信息".into(),
-				items: Vec::new(),
-				footer: Some(footer.into()),
-				..Default::default()
-			}
-			.into(),
-		])
-	}
-}
 
 register_source!(
 	Wnacg,
@@ -236,6 +211,5 @@ register_source!(
 	ImageRequestProvider,
 	DeepLinkHandler,
 	WebLoginHandler,
-	NotificationHandler,
-	DynamicSettings
+	NotificationHandler
 );

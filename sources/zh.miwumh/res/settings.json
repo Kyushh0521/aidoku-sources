@@ -2,7 +2,7 @@
 	{
 		"type": "group",
 		"title": "账号",
-		"footer": "本站章节需要登录后阅读（免费注册即可）。按「登录」打开网站首页，点右上角「登录」完成登录；成功后登录页会自动关闭，下方「账号信息」显示已登录。\n登录状态保存在此设备，不保存密码。按「登出」即清除。",
+		"footer": "本站章节需要登录后阅读（免费注册即可）。按「登录」打开网站首页，点右上角「登录」完成登录；成功后登录页会自动关闭。\n登录状态保存在此设备，不保存密码。按「登出」即清除。",
 		"items": [
 			{
 				"type": "login",
@@ -29,7 +29,8 @@
 				"placeholder": "https://miwumh.com",
 				"autocapitalizationType": 0,
 				"autocorrectionDisabled": true,
-				"refreshes": ["listings", "content"]
+				"keyboardType": 3,
+				"refreshes": ["content", "listings"]
 			}
 		]
 	}

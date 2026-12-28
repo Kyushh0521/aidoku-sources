@@ -5,10 +5,10 @@ mod html;
 mod net;
 
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, DynamicSettings, FilterValue, GroupSetting, HashMap,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, HashMap,
 	ImageRequestProvider, Listing, ListingProvider, Manga, MangaPageResult, NotificationHandler,
-	Page, PageContext, Result, Setting, Source, WebLoginHandler,
-	alloc::{String, Vec, vec},
+	Page, PageContext, Result, Source, WebLoginHandler,
+	alloc::{String, Vec},
 	imports::net::Request,
 	prelude::*,
 };
@@ -119,27 +119,6 @@ impl NotificationHandler for Miwumh {
 	}
 }
 
-impl DynamicSettings for Miwumh {
-	/// Only reads defaults, never sends requests. Never return an empty list:
-	/// that would disable every button on the settings page.
-	fn get_dynamic_settings(&self) -> Result<Vec<Setting>> {
-		let footer = if auth::is_logged_in() {
-			"已登录，可以阅读章节。"
-		} else {
-			"尚未登录，章节需要登录后阅读。"
-		};
-		Ok(vec![
-			GroupSetting {
-				key: "accountInfo".into(),
-				title: "账号信息".into(),
-				items: Vec::new(),
-				footer: Some(footer.into()),
-				..Default::default()
-			}
-			.into(),
-		])
-	}
-}
 
 register_source!(
 	Miwumh,
@@ -147,6 +126,5 @@ register_source!(
 	ImageRequestProvider,
 	DeepLinkHandler,
 	WebLoginHandler,
-	NotificationHandler,
-	DynamicSettings
+	NotificationHandler
 );
