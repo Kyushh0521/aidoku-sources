@@ -1,4 +1,4 @@
-# Winston Lab Aidoku Sources
+# Aidoku Sources
 
 个人自建的 [Aidoku](https://aidoku.app) 漫画源列表，在 Altare 服务器上构建，发布于 Cloudflare Pages。
 
