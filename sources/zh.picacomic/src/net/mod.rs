@@ -1,0 +1,377 @@
+use crate::crypto;
+use aidoku::{
+	FilterValue, Result,
+	alloc::{String, string::ToString},
+	error,
+	helpers::uri::encode_uri,
+	imports::{
+		defaults::{DefaultValue, defaults_get, defaults_set},
+		net::{HttpMethod, Request},
+		std::current_date,
+	},
+	prelude::*,
+};
+use core::fmt::{Display, Formatter, Result as FmtResult};
+use md5::compute;
+
+/// 默认 API 域名。注意这不是网页域名（manhuabika.com / manhuapica.com
+/// 不提供 API 接口），「自定义网址」填的也必须是 API 域名。
+const DEFAULT_API_URL: &str = "https://picaapi.picacomic.com";
+
+/// 「自定义网址」设置项的 key，见 `res/settings.json`。
+const CUSTOM_URL_KEY: &str = "customUrl";
+
+/// 实际 API 请求域名：填了「自定义网址」就用填的，留空用默认域名。
+pub fn api_url() -> String {
+	defaults_get::<String>(CUSTOM_URL_KEY)
+		.and_then(|url| normalize_base_url(&url))
+		.unwrap_or_else(|| DEFAULT_API_URL.into())
+}
+
+/// 规范化用户填的网址：去首尾空白和末尾斜杠，缺协议时补 `https://`。
+/// 空字符串返回 `None`，表示使用默认域名。
+fn normalize_base_url(raw: &str) -> Option<String> {
+	let url = raw.trim().trim_end_matches('/');
+	if url.is_empty() || url == "http:" || url == "https:" {
+		return None;
+	}
+	if url.starts_with("http://") || url.starts_with("https://") {
+		Some(url.into())
+	} else if let Some(rest) = url.strip_prefix("//") {
+		Some(format!("https://{rest}"))
+	} else {
+		Some(format!("https://{url}"))
+	}
+}
+
+const API_KEY: &str = "C69BAF41DA5ABD1FFEDC6D2FEA56B";
+const KEY: &[u8; 63] = br"~d}$Q7$eIni=V)9\RK/P.RM4;9[7|@/CA}b~OW!3?EV`:<>M7pddUBL5n|0/*Cn";
+
+pub fn gen_time() -> String {
+	// current_date() 是带小数的 f64 秒数，直接 to_string 会得到
+	// "1798459315.123456" 这样的时间戳，服务器会以
+	// 400 / error 1029 "time is not sync" 拒绝（登录也一样），
+	// 表现为「无法访问，需检查登录状态」。必须取整为整数秒。
+	(current_date() as u64).to_string()
+}
+
+pub fn gen_nonce() -> String {
+	format!("{:x}", compute(gen_time()))
+}
+
+pub fn gen_signature(url: &str, time: &str, nonce: &str, method: &str) -> Result<String> {
+	let prefix = format!("{}/", api_url());
+	let url = url.trim_start_matches(prefix.as_str());
+	let text = format!("{}{}{}{}{}", url, time, nonce, method, API_KEY).to_ascii_lowercase();
+	crypto::encrypt(text.as_bytes(), KEY)
+}
+
+#[derive(Clone)]
+pub enum Url {
+	Explore {
+		category: String,
+		sort: String,
+		page: i32,
+	},
+	Search {
+		query: String,
+		sort: String,
+		page: i32,
+	},
+	Author {
+		author: String,
+		sort: String,
+		page: i32,
+	},
+	Rank {
+		time: String,
+	},
+	Random,
+	Favourite {
+		sort: String,
+		page: i32,
+	},
+	Manga {
+		id: String,
+	},
+	ChapterList {
+		id: String,
+		page: i32,
+	},
+	PageList {
+		manga_id: String,
+		chapter_id: String,
+		page: i32,
+	},
+}
+
+impl Url {
+	pub fn from_query_or_filters(
+		query: Option<&str>,
+		page: i32,
+		filters: &[FilterValue],
+	) -> Result<Self> {
+		let mut category = String::new();
+		let mut sort = String::from("dd");
+
+		if let Some(q) = query {
+			return Ok(Self::Search {
+				query: q.to_string(),
+				sort,
+				page,
+			});
+		}
+
+		for filter in filters {
+			match filter {
+				FilterValue::Text { id, value } => match id.as_str() {
+					"author" => {
+						return Ok(Self::Author {
+							author: value.to_string(),
+							sort,
+							page,
+						});
+					}
+					_ => {
+						// Title search
+						return Ok(Self::Search {
+							query: value.to_string(),
+							sort,
+							page,
+						});
+					}
+				},
+				FilterValue::Select { id, value } => match id.as_str() {
+					"类别" => {
+						category = if value.as_str() == "全部" {
+							String::new()
+						} else {
+							value.to_string()
+						};
+					}
+					"genre" => {
+						return Ok(Self::Search {
+							query: value.to_string(),
+							sort,
+							page,
+						});
+					}
+					_ => {}
+				},
+				FilterValue::Sort { id, index, .. } if id.as_str() == "排序" => {
+					let sorts = ["dd", "da", "ld", "vd"];
+					if let Some(s) = sorts.get(*index as usize) {
+						sort = s.to_string();
+					}
+				}
+				_ => {}
+			}
+		}
+
+		Ok(Self::Explore {
+			category,
+			sort,
+			page,
+		})
+	}
+
+	pub fn request(&self) -> Result<Request> {
+		let url = self.to_string();
+		let method = match self {
+			Url::Search { .. } => HttpMethod::Post,
+			_ => HttpMethod::Get,
+		};
+		let body = match self {
+			Url::Search { query, sort, .. } => Some(
+				serde_json::json!({
+					"keyword": query,
+					"sort": sort
+				})
+				.to_string(),
+			),
+			_ => None,
+		};
+
+		create_request(url, method, body)
+	}
+}
+
+pub fn gen_explore_url(category: String, sort: String, page: i32) -> String {
+	if category.is_empty() {
+		format!("{}/comics?page={}&s={}", api_url(), page, sort)
+	} else {
+		format!(
+			"{}/comics?page={}&c={}&s={}",
+			api_url(),
+			page,
+			encode_uri(category),
+			sort
+		)
+	}
+}
+
+pub fn gen_rank_url(time: String) -> String {
+	format!("{}/comics/leaderboard?tt={}&ct=VC", api_url(), time)
+}
+
+impl Display for Url {
+	fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+		match self {
+			Url::Explore {
+				category,
+				sort,
+				page,
+			} => {
+				write!(
+					f,
+					"{}",
+					gen_explore_url(category.to_string(), sort.to_string(), *page)
+				)
+			}
+			Url::Search { page, .. } => {
+				write!(f, "{}/comics/advanced-search?page={}", api_url(), page)
+			}
+			Url::Author { author, sort, page } => {
+				write!(
+					f,
+					"{}/comics?page={}&a={}&s={}",
+					api_url(),
+					page,
+					encode_uri(author),
+					sort
+				)
+			}
+			Url::Rank { time } => {
+				write!(f, "{}", gen_rank_url(time.to_string()))
+			}
+			Url::Random => {
+				write!(f, "{}/comics/random", api_url())
+			}
+			Url::Favourite { sort, page } => {
+				write!(f, "{}/users/favourite?page={}&s={}", api_url(), page, sort)
+			}
+			Url::Manga { id } => {
+				write!(f, "{}/comics/{}", api_url(), id)
+			}
+			Url::ChapterList { id, page } => {
+				write!(f, "{}/comics/{}/eps?page={}", api_url(), id, page)
+			}
+			Url::PageList {
+				manga_id,
+				chapter_id,
+				page,
+			} => {
+				write!(
+					f,
+					"{}/comics/{}/order/{}/pages?page={}",
+					api_url(), manga_id, chapter_id, page
+				)
+			}
+		}
+	}
+}
+
+pub fn login() -> Result<String> {
+	let username = crate::settings::get_username()?;
+	let password = crate::settings::get_password()?;
+
+	if username.is_empty() || password.is_empty() {
+		bail!("Need to log in first");
+	}
+
+	let body = serde_json::json!({
+		"email": username,
+		"password": password,
+	})
+	.to_string();
+
+	let request = create_request(gen_login_url(), HttpMethod::Post, Some(body))?;
+	// Override authorization header for login
+	let request = request.header("Authorization", "");
+
+	let mut response = request.send()?;
+
+	if response.status_code() != 200 {
+		bail!("Login failed (HTTP {})", response.status_code());
+	}
+
+	let json: serde_json::Value = response.get_json()?;
+	let data = json.get("data").ok_or(error!("No data in response"))?;
+	let token = data.get("token").ok_or(error!("No token in response"))?;
+	let token_str = token.as_str().ok_or(error!("Token is not a string"))?;
+
+	defaults_set("token", DefaultValue::String(token_str.to_string()));
+
+	Ok(token_str.to_string())
+}
+
+pub fn gen_login_url() -> String {
+	format!("{}/{}", api_url(), "auth/sign-in")
+}
+
+pub fn create_request(url: String, method: HttpMethod, body: Option<String>) -> Result<Request> {
+	let mut token: Option<String> = defaults_get("token");
+
+	if url.contains("sign-in") {
+		token = None;
+	} else if token.is_none() {
+		token = Some(login()?);
+	}
+
+	let mut request = Request::new(url.clone(), method)?;
+	request = request.header("api-key", API_KEY);
+	request = request.header("app-build-version", "45");
+	request = request.header("app-channel", &crate::settings::get_app_channel());
+	request = request.header("app-platform", "android");
+	request = request.header("app-uuid", "defaultUuid");
+	request = request.header("app-version", "2.2.1.3.3.4");
+	request = request.header("image-quality", &crate::settings::get_image_quality());
+
+	let time = gen_time();
+	let nonce = gen_nonce();
+	let signature = gen_signature(
+		&url,
+		&time,
+		&nonce,
+		match method {
+			HttpMethod::Get => "GET",
+			HttpMethod::Post => "POST",
+			_ => "GET",
+		},
+	)?;
+
+	request = request.header("time", &time);
+	request = request.header("nonce", &nonce);
+	request = request.header("signature", &signature);
+
+	request = request.header("Accept", "application/vnd.picacomic.com.v1+json");
+	if let Some(ref token) = token {
+		request = request.header("Authorization", token);
+	}
+	request = request.header("Content-Type", "application/json; charset=UTF-8");
+	request = request.header("User-Agent", "okhttp/3.8.1");
+
+	if let Some(body) = body {
+		request = request.body(body.as_bytes());
+	}
+
+	Ok(request)
+}
+
+pub fn request_json<T>(url: Url) -> Result<T>
+where
+	T: serde::de::DeserializeOwned,
+{
+	let request = url.request()?;
+	let mut response = request.send()?;
+
+	if response.status_code() == 401 {
+		// Token expired, login again
+		login()?;
+		// Retry with new token
+		let request = url.request()?;
+		response = request.send()?;
+	}
+
+	response.get_json_owned()
+}

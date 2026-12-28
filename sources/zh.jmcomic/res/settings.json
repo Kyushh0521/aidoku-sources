@@ -1,0 +1,57 @@
+[
+	{
+		"type": "group",
+		"title": "自定义网址",
+		"footer": "留空自动获取最新 API 域名（推荐，一般不用填）。填了就优先用填的 API 域名，探测失败会自动切回自动获取的域名；可只填域名，会自动补 https://，清空输入框恢复自动。\n注意：网页域名 https://18comic.vip 不是 API 域名，填了也用不了，不要填。\nAPI 域名示例（2026-12-28 实测可用，会轮换）：\nhttps://www.cdnbtd.net\nhttps://www.cdnutc.cc\nhttps://www.cdngwc.net\nhttps://www.cdngwc.club",
+		"items": [
+			{
+				"type": "text",
+				"key": "customUrl",
+				"title": "自定义网址",
+				"placeholder": "https://www.cdnbtd.net",
+				"autocapitalizationType": 0,
+				"autocorrectionDisabled": true,
+				"keyboardType": 3,
+				"refreshes": [
+					"content",
+					"listings"
+				]
+			}
+		]
+	},
+	{
+		"type": "group",
+		"title": "帳號",
+		"items": [
+			{
+				"type": "login",
+				"key": "login",
+				"title": "登入",
+				"logoutTitle": "登出",
+				"method": "basic",
+				"notification": "login",
+				"refreshes": [
+					"content"
+				]
+			}
+		]
+	},
+	{
+		"type": "group",
+		"title": "封鎖",
+		"footer": "可填寫漫畫 ID（JM123 或 123）、小說 ID（NVL123），或標題、作者、標籤等關鍵字。搜尋與瀏覽列表時由伺服器過濾關鍵字（連同搜尋詞合計 40 字以內），並由本地比對隱藏；開啟作品時比對完整資料並阻擋存取。",
+		"items": [
+			{
+				"type": "editable-list",
+				"key": "blockedMetadataKeywords",
+				"title": "內容封鎖",
+				"lineLimit": 1,
+				"inline": true,
+				"placeholder": "輸入 ID 或關鍵字",
+				"refreshes": [
+					"content"
+				]
+			}
+		]
+	}
+]

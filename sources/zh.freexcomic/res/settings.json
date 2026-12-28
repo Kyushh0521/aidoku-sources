@@ -1,0 +1,19 @@
+[
+	{
+		"type": "group",
+		"title": "自定义网址",
+		"footer": "留空使用默认域名 https://www.jjmhw14.com。当前域名打不开时，把下面任意备用站填到上方输入框即可切换（可只填域名，会自动补 https://；清空输入框恢复默认）。\n备用站：\nhttps://www.jjmhw14.com\nhttps://www.jjmhw13.one\nhttps://www.jjmhw13.xyz\nhttps://www.jjmhw9.top\nhttps://www.jjmhw8.top\nhttps://www.mxs6.cc\nhttps://www.mxs02.top\nhttps://www.mxsmh1.com\nhttps://www.freexcomic.com（地址发布页，可查看最新域名，不要填这个）",
+		"items": [
+			{
+				"type": "text",
+				"key": "customUrl",
+				"title": "自定义网址",
+				"placeholder": "https://www.jjmhw14.com",
+				"autocapitalizationType": 0,
+				"autocorrectionDisabled": true,
+				"keyboardType": 3,
+				"refreshes": ["content", "listings"]
+			}
+		]
+	}
+]

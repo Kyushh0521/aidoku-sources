@@ -1,0 +1,22 @@
+[
+	{
+		"type": "sort",
+		"title": "排序",
+		"canAscend": false,
+		"options": ["最近更新", "评分", "浏览量", "新作"]
+	},
+	{
+		"type": "select",
+		"id": "genre",
+		"title": "分类",
+		"options": ["全部", "韩漫", "BL", "日漫", "同人志", "全年龄", "动画", "英文漫画", "日语日漫", "汉化日漫"],
+		"ids": ["", "manhwa", "bl", "manga", "doujinshi", "all-ages-manhwa", "animation", "en-manhwa", "日语日漫", "汉化日漫"]
+	},
+	{
+		"type": "select",
+		"id": "status",
+		"title": "进度",
+		"options": ["全部", "连载中", "完结", "停刊", "休刊", "即将推出"],
+		"ids": ["", "on-going", "end", "canceled", "on-hold", "upcoming"]
+	}
+]
