@@ -3,7 +3,7 @@
 <h1 align="center">Aidoku Sources</h1>
 
 <p align="center">
-  个人自建的 <a href="https://aidoku.app">Aidoku</a> 漫画源列表 · 自定义网址切换备用站 · GitHub Actions 自动构建发布
+  个人自建的 <a href="https://aidoku.app">Aidoku</a> 中文漫画源列表 · 自定义网址切换备用站 · GitHub Actions 自动构建发布
 </p>
 
 <p align="center">

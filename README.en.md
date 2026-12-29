@@ -3,7 +3,7 @@
 <h1 align="center">Aidoku Sources</h1>
 
 <p align="center">
-  A personal <a href="https://aidoku.app">Aidoku</a> manga source list · custom-URL mirror switching · auto-built and published by GitHub Actions
+  A personal <a href="https://aidoku.app">Aidoku</a> Chinese manga source list · custom-URL mirror switching · auto-built and published by GitHub Actions
 </p>
 
 <p align="center">
