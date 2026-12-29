@@ -1,29 +1,31 @@
+<p align="right"><strong>简体中文</strong> | <a href="README.en.md">English</a></p>
+
 # Aidoku Sources
 
-个人自建的 [Aidoku](https://aidoku.app) 漫画源列表，由 GitHub Actions 自动构建并发布到 GitHub Pages，同时镜像一份到 Cloudflare。
+个人自建的 [Aidoku](https://aidoku.app) 漫画源列表，由 GitHub Actions 自动构建并发布到 GitHub Pages，自定义域名 `aidoku.winstonlab.dpdns.org` 指向同一份发布。
 
 源列表地址（Aidoku → Settings → Source Lists 添加，任选其一）：
 
-GitHub 版（push 代码后自动构建发布）：
-
-```
-https://kyushh0521.github.io/aidoku-sources/index.min.json
-```
-
-Cloudflare 版：
+自定义域名版（推荐）：
 
 ```
 https://aidoku.winstonlab.dpdns.org/index.min.json
+```
+
+GitHub 版（会自动跳转到自定义域名）：
+
+```
+https://kyushh0521.github.io/aidoku-sources/index.min.json
 ```
 
 ## 包含的源
 
 | 源 | ID | 说明 |
 | --- | --- | --- |
-| 哔咔漫画 | `zh.picacomic` | API 型源，需 App 内登录；修复了上游时间戳 bug（该 bug 会导致「无法访问，需检查登录状态」） |
+| 哔咔漫画 | `zh.picacomic` | API 型源，需 App 内登录；分流 1–6 可选「自动（延迟最低）」；修复了上游时间戳 bug（该 bug 会导致「无法访问，需检查登录状态」） |
 | 禁漫天堂 | `zh.jmcomic` | 动态 API 域名自动刷新 |
 | 漫小肆 | `zh.freexcomic` | 多镜像域名，默认 jjmhw14.com |
-| 绅士漫画 | `zh.wnacg` | wnacg.com / wnacg.ru 双域名 |
+| 绅士漫画 | `zh.wnacg` | wnacg.com / wnacg.ru 等多备用站，支持 App 内登录（韩漫需登录） |
 
 ## 自定义网址
 
