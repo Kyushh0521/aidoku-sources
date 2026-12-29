@@ -28,16 +28,18 @@ GitHub (redirects to the custom domain):
 https://kyushh0521.github.io/aidoku-sources/index.min.json
 ```
 
-Then install the sources below from the list. Every push to `main` is built, verified, and republished by GitHub Actions automatically — just refresh the source list in Aidoku to get the latest build.
+Then install the sources you need from the list. Every push to `main` is built, verified, and republished by GitHub Actions automatically — just refresh the source list in Aidoku to get the latest build.
 
 ## Sources
 
-| Source | ID | Version | Login | Notes |
-| --- | --- | --- | --- | --- |
-| Picacomic | `zh.picacomic` | v5 | Required | API-based source; routes 1–6 with an "auto (lowest latency)" option that re-probes every 12 hours; fixes an upstream timestamp bug that caused "inaccessible, check login status" errors |
-| JMComic | `zh.jmcomic` | v5 | Optional | Dynamic API domain refreshed automatically; content-blocking settings included |
-| FreeXcomic | `zh.freexcomic` | v2 | Not needed | Multiple mirror domains, defaults to jjmhw14.com |
-| WNACG | `zh.wnacg` | v7 | Optional | wnacg.com / wnacg.ru and other mirrors; Korean titles require login |
+Four Chinese-language sources, maintained for personal use. Highlights:
+
+- Every source has a **custom-URL** setting, so mirror domains can be switched in-app without waiting for an update
+- API-based sources refresh their endpoints automatically; one source picks the lowest-latency route on its own and re-probes periodically
+- Login is supported where the site requires it; login state survives domain switches
+- Known upstream bugs are patched locally (e.g. a timestamp issue that broke sign-in on one source)
+
+Source details live in each source's in-app settings page.
 
 ## Custom URL
 
@@ -45,7 +47,7 @@ Every source has a "Custom URL" text setting, so when a domain is blocked or a s
 
 - Leave it empty to use the default domain
 - Enter a mirror domain to switch instantly, no rebuild needed (`https://` is added automatically and trailing slashes are trimmed)
-- Note: Picacomic and JMComic are API-based sources, so the value must be an **API domain**, not a web mirror domain; each source's setting description lists examples you can copy verbatim
+- Note: for API-based sources the value must be an **API domain**, not a web mirror domain; each source's setting description lists examples you can copy verbatim
 
 ## FAQ
 
@@ -53,20 +55,16 @@ Every source has a "Custom URL" text setting, so when a domain is blocked or a s
 Version numbers stay flat during rapid iteration, so Aidoku will not prompt. Delete the source and reinstall it from the list to get the latest code (your library entries are unaffected).
 
 **Still can't connect after setting a custom URL?**
-Make sure you entered a bare domain with no path; Picacomic/JMComic need an API domain, not the web domain. If the site won't open in a browser either, it's likely your network or proxy node — try another node or a direct connection.
+Make sure you entered a bare domain with no path, and check whether that source expects an API domain instead of a web domain. If the site won't open in a browser either, it's likely your network or proxy node — try another node or a direct connection.
 
 **Does switching domains break my login?**
-No. Login state is stored on-device and is sent along after a domain switch; if a site (e.g. WNACG Korean titles) stops loading, logging out and back in usually fixes it.
+No. Login state is stored on-device and is sent along after a domain switch; if some content stops loading, logging out and back in usually fixes it.
 
 ## Repository layout
 
 ```
 aidoku-sources/
 ├── sources/                 # one directory per source
-│   ├── zh.picacomic/        # Picacomic
-│   ├── zh.jmcomic/          # JMComic
-│   ├── zh.freexcomic/       # FreeXcomic
-│   └── zh.wnacg/            # WNACG
 ├── build.sh                 # build all sources and generate the list
 └── .github/workflows/       # auto-build and publish to GitHub Pages on push
 ```
@@ -92,6 +90,6 @@ CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_BUILD_JOBS=2 ./build.sh
 
 ## Attribution and license
 
-The four sources are adapted from [Aidoku-Community/sources](https://github.com/Aidoku-Community/sources), with attribution inside each source directory. The repository is dual-licensed under MIT / Apache-2.0; see `LICENSE-MIT` / `LICENSE-APACHE`.
+The sources are adapted from [Aidoku-Community/sources](https://github.com/Aidoku-Community/sources), with attribution inside each source directory. The repository is dual-licensed under MIT / Apache-2.0; see `LICENSE-MIT` / `LICENSE-APACHE`.
 
 This repository contains source code only, no manga content. The sources are for accessing content you are entitled to access; please follow each target site's terms of service.
