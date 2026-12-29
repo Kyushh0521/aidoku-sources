@@ -34,10 +34,10 @@ Then install the sources below from the list. Every push to `main` is built, ver
 
 | Source | ID | Version | Login | Notes |
 | --- | --- | --- | --- | --- |
-| 哔咔漫画 (Picacomic) | `zh.picacomic` | v5 | Required | API-based source; routes 1–6 with an "auto (lowest latency)" option that re-probes every 12 hours; fixes an upstream timestamp bug that caused "inaccessible, check login status" errors |
-| 禁漫天堂 (JMComic) | `zh.jmcomic` | v5 | Optional | Dynamic API domain refreshed automatically; content-blocking settings included |
-| 漫小肆 (FreeXcomic) | `zh.freexcomic` | v2 | Not needed | Multiple mirror domains, defaults to jjmhw14.com |
-| 绅士漫画 (WNACG) | `zh.wnacg` | v7 | Optional | wnacg.com / wnacg.ru and other mirrors; Korean titles require login |
+| Picacomic | `zh.picacomic` | v5 | Required | API-based source; routes 1–6 with an "auto (lowest latency)" option that re-probes every 12 hours; fixes an upstream timestamp bug that caused "inaccessible, check login status" errors |
+| JMComic | `zh.jmcomic` | v5 | Optional | Dynamic API domain refreshed automatically; content-blocking settings included |
+| FreeXcomic | `zh.freexcomic` | v2 | Not needed | Multiple mirror domains, defaults to jjmhw14.com |
+| WNACG | `zh.wnacg` | v7 | Optional | wnacg.com / wnacg.ru and other mirrors; Korean titles require login |
 
 ## Custom URL
 
